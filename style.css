@@ -1,0 +1,67 @@
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* A4 Paper Styling */
+.a4-wrapper {
+    display: flex;
+    justify-content: center;
+    padding: 2rem;
+    background-color: #e2e8f0;
+    min-height: 100vh;
+}
+
+.a4-paper {
+    width: 210mm;
+    min-height: 297mm;
+    background: white;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    padding: 15mm;
+    position: relative;
+    box-sizing: border-box;
+}
+
+/* Print Styles */
+@media print {
+    @page { margin: 0; size: A4; } /* Hides browser URL, date, and page numbers */
+    body { margin: 0; padding: 0; background: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body > header, .w-full.lg\:w-\[500px\], button.lg\:hidden, #loading-overlay { display: none !important; }
+    main { display: block !important; overflow: visible !important; height: auto !important; }
+    #preview-panel { display: block !important; position: static !important; width: 100% !important; height: auto !important; overflow: visible !important; background: white !important; padding: 0 !important; }
+    .sticky, .no-print { display: none !important; }
+    .a4-wrapper { display: block !important; padding: 0 !important; background: white !important; min-height: auto !important; }
+    .a4-paper { box-shadow: none !important; margin: 0 !important; padding: 15mm !important; width: 100% !important; min-height: auto !important; transform: none !important; }
+}
+
+/* Editor specific styles */
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+
+/* Dark Mode Overrides */
+html.dark body { background-color: #0f172a; color: #f8fafc; }
+html.dark header.bg-secondary { background-color: #020617; }
+html.dark .bg-white { background-color: #1e293b !important; border-color: #334155 !important; }
+html.dark .bg-slate-50 { background-color: #0f172a !important; border-color: #334155 !important; }
+html.dark input, html.dark select, html.dark textarea { background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important; }
+html.dark .text-slate-800 { color: #f8fafc !important; }
+html.dark .text-slate-600 { color: #cbd5e1 !important; }
+html.dark .text-slate-500 { color: #94a3b8 !important; }
+html.dark .border-slate-200, html.dark .border-slate-300 { border-color: #334155 !important; }
+html.dark #preview-panel { background-color: #020617 !important; }
+html.dark .editor-tab.active-tab { background-color: #3b82f6 !important; color: white !important; }
+html.dark .editor-tab { color: #cbd5e1 !important; }
+html.dark .editor-tab:hover { background-color: #334155 !important; }
+
+/* Ensure Paper stays exactly the same in dark mode */
+html.dark .a4-paper { background-color: white !important; color: black !important; }
+html.dark .a4-paper * { color: black !important; border-color: black !important; }
+html.dark .a4-paper .watermark-layer { color: inherit !important; }
+
+/* Paper content typography */
+.paper-content { color: #000; font-family: 'Times New Roman', Times, serif; line-height: 1.5; word-wrap: break-word; overflow-wrap: break-word; }
+.paper-content.rtl { direction: rtl; font-family: 'Noto Nastaliq Urdu', serif; text-align: right; }
+
+/* Loading Overlay */
+#loading-overlay { backdrop-filter: blur(4px); }
