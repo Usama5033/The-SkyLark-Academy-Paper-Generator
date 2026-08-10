@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The SkyLark Academy</title>
+    <title>The SkyLark Academy Paper Maker</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -14,11 +14,27 @@
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Times+New+Roman&display=swap" rel="stylesheet">
     
-    <!-- External CSS -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e3a8a', // Deep Royal Blue
+                        secondary: '#0f172a', // Dark Navy
+                        accent: '#eab308', // Gold
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        paper: ['"Times New Roman"', 'serif'],
+                        urdu: ['"Noto Nastaliq Urdu"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
     <link rel="stylesheet" href="style.css">
-
-    <!-- External JavaScript (Deferred to ensure it loads with Tailwind) -->
-    <script src="script.js" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans h-screen flex flex-col overflow-hidden">
 
@@ -30,7 +46,7 @@
                     <i class="fa-solid fa-file-signature text-xl"></i>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold tracking-tight">The SkyLark Academy</h1>
+                    <h1 class="text-xl font-bold tracking-tight">The SkyLark Academy Paper Maker</h1>
                     <p class="text-xs text-slate-300">Create Professional Exam Papers</p>
                 </div>
             </div>
@@ -225,9 +241,14 @@
                         <!-- MCQs injected here by JS -->
                     </div>
 
-                    <button onclick="app.addMCQ()" class="w-full mt-4 py-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-500 hover:text-primary hover:border-primary hover:bg-blue-50 transition-all flex items-center justify-center gap-2 font-medium">
-                        <i class="fa-solid fa-plus"></i> Add MCQ
-                    </button>
+                    <div class="flex gap-2 mt-4">
+                        <button onclick="app.addMCQ()" class="flex-1 py-3 border-2 border-dashed border-slate-300 rounded-lg text-slate-500 hover:text-primary hover:border-primary hover:bg-blue-50 transition-all flex items-center justify-center gap-2 font-medium">
+                            <i class="fa-solid fa-plus"></i> Add MCQ
+                        </button>
+                        <button onclick="app.shuffleMCQs()" class="px-5 py-3 border-2 border-slate-300 rounded-lg text-slate-500 hover:text-primary hover:border-primary hover:bg-blue-50 transition-all flex items-center justify-center gap-2 font-medium" title="Shuffle MCQs Randomly">
+                            <i class="fa-solid fa-shuffle"></i> Shuffle
+                        </button>
+                    </div>
                 </div>
 
                 <!-- SECTION 3: Subjective Part -->
@@ -343,7 +364,6 @@
                                     <label class="block text-slate-600 mb-1">Paper Language</label>
                                     <select id="paperLanguage" class="w-full px-3 py-2 border border-slate-300 rounded focus:ring-1 focus:ring-primary outline-none" onchange="app.updateSettings('language', this.value)">
                                         <option value="en">English (LTR)</option>
-                                        <option value="ur">Urdu (RTL)</option>
                                     </select>
                                 </div>
                                 <div>
@@ -408,5 +428,6 @@
 
     </main>
 
+    <script src="script.js"></script>
 </body>
 </html>
