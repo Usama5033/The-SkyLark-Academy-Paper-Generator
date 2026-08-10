@@ -1,22 +1,3 @@
-// Tailwind Configuration
-tailwind.config = {
-    darkMode: 'class',
-    theme: {
-        extend: {
-            colors: {
-                primary: '#1e3a8a', // Deep Royal Blue
-                secondary: '#0f172a', // Dark Navy
-                accent: '#eab308', // Gold
-            },
-            fontFamily: {
-                sans: ['Inter', 'sans-serif'],
-                paper: ['"Times New Roman"', 'serif'],
-                urdu: ['"Noto Nastaliq Urdu"', 'serif'],
-            }
-        }
-    }
-}
-
 // Default Paper State
 const defaultState = {
     schoolName: "The SkyLark Academy",
@@ -126,6 +107,27 @@ const app = {
     // Data updates
     updateData(key, value) {
         this.data[key] = value;
+        
+        // Auto-calculate if mark-affecting fields are changed
+        if (['marksPerMcq', 'marksPerShortQ', 'shortQsToAttempt'].includes(key)) {
+            this.autoCalcMarks();
+        } else {
+            this.renderPreview();
+            this.checkMarks();
+        }
+    },
+
+    autoCalcMarks() {
+        const d = this.data;
+        const obj = d.mcqs.length * (parseFloat(d.marksPerMcq) || 0);
+        const short = (parseFloat(d.shortQsToAttempt) || 0) * (parseFloat(d.marksPerShortQ) || 0);
+        const long = d.longQs.reduce((s, q) => s + (parseFloat(q.marks) || 0), 0);
+        const calcTotal = obj + short + long;
+        
+        this.data.totalMarks = calcTotal;
+        const tmInput = document.getElementById('totalMarks');
+        if (tmInput) tmInput.value = calcTotal;
+        
         this.renderPreview();
         this.checkMarks();
     },
@@ -203,8 +205,7 @@ const app = {
         const newId = 'm' + Date.now();
         this.data.mcqs.push({ id: newId, q: "", options: ["", "", "", ""], ans: 0 });
         this.renderEditorLists();
-        this.renderPreview();
-        this.checkMarks();
+        this.autoCalcMarks();
         // Scroll to bottom
         setTimeout(() => document.getElementById(`mcq-${newId}`).scrollIntoView({behavior: "smooth"}), 100);
     },
@@ -222,8 +223,7 @@ const app = {
     deleteMCQ(id) {
         this.data.mcqs = this.data.mcqs.filter(m => m.id !== id);
         this.renderEditorLists();
-        this.renderPreview();
-        this.checkMarks();
+        this.autoCalcMarks();
     },
 
     duplicateMCQ(id) {
@@ -234,8 +234,7 @@ const app = {
             const index = this.data.mcqs.findIndex(m => m.id === id);
             this.data.mcqs.splice(index + 1, 0, copy);
             this.renderEditorLists();
-            this.renderPreview();
-            this.checkMarks();
+            this.autoCalcMarks();
         }
     },
     
@@ -251,6 +250,27 @@ const app = {
             this.data.mcqs[idx] = this.data.mcqs[idx + 1];
             this.data.mcqs[idx + 1] = temp;
         }
+        this.renderEditorLists();
+        this.renderPreview();
+    },
+
+    shuffleMCQs() {
+        if (this.data.mcqs.length === 0) return;
+        
+        // Fisher-Yates shuffle algorithm for truly random reordering of questions
+        for (let i = this.data.mcqs.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [this.data.mcqs[i], this.data.mcqs[j]] = [this.data.mcqs[j], this.data.mcqs[i]];
+        }
+
+        // Fisher-Yates shuffle for options inside each question
+        this.data.mcqs.forEach(mcq => {
+            for (let i = mcq.options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [mcq.options[i], mcq.options[j]] = [mcq.options[j], mcq.options[i]];
+            }
+        });
+        
         this.renderEditorLists();
         this.renderPreview();
     },
@@ -295,41 +315,43 @@ const app = {
         const newId = 'l' + Date.now();
         this.data.longQs.push({ id: newId, q: "", marks: 5 });
         this.renderEditorLists();
-        this.renderPreview();
-        this.checkMarks();
+        this.autoCalcMarks();
     },
 
     updateLongQ(id, field, value) {
         const lq = this.data.longQs.find(l => l.id === id);
         if (lq) { 
             lq[field] = field === 'marks' ? parseFloat(value) || 0 : value; 
-            this.renderPreview(); 
-            if(field === 'marks') this.checkMarks();
+            if(field === 'marks') {
+                this.autoCalcMarks();
+            } else {
+                this.renderPreview(); 
+            }
         }
     },
 
     deleteLongQ(id) {
         this.data.longQs = this.data.longQs.filter(l => l.id !== id);
         this.renderEditorLists();
-        this.renderPreview();
-        this.checkMarks();
+        this.autoCalcMarks();
     },
 
     // UI Sync
     syncFormFields() {
         const simpleInputs = ['schoolName', 'schoolAddress', 'className', 'subject', 'teacherName', 'paperTitle', 'paperCode', 'examDate', 'timeAllowed', 'totalMarks', 'objHeading', 'objInstruction', 'marksPerMcq', 'subjHeading', 'shortQInstruction', 'marksPerShortQ', 'shortQsToAttempt', 'longQInstruction'];
         simpleInputs.forEach(key => {
-            const el = document.getElementById(key === 'className' ? 'className' : key); 
+            const el = document.getElementById(key === 'className' ? 'className' : key); // handling id mismatch
             if(el) el.value = this.data[key];
         });
         
         const classNameEl = document.getElementById('className');
-        if(classNameEl) classNameEl.value = this.data.class;
+        if(classNameEl) classNameEl.value = this.data.class; // explicit map
 
         const settingsInputs = ['showStudentName', 'showRollNo', 'showSyllabus', 'showObtainedMarks', 'showInvigilatorSign', 'showRemarks'];
         settingsInputs.forEach(key => {
             const el = document.getElementById(key);
             if(el) {
+                // Defaults to true if the key doesn't exist yet in a saved draft
                 el.checked = this.data.settings[key] !== false; 
             }
         });
@@ -699,8 +721,8 @@ const app = {
 
     checkMarks() {
         const d = this.data;
-        const obj = d.mcqs.length * d.marksPerMcq;
-        const short = d.shortQsToAttempt * d.marksPerShortQ;
+        const obj = d.mcqs.length * (parseFloat(d.marksPerMcq) || 0);
+        const short = (parseFloat(d.shortQsToAttempt) || 0) * (parseFloat(d.marksPerShortQ) || 0);
         const long = d.longQs.reduce((s, q) => s + (parseFloat(q.marks) || 0), 0);
         const calcTotal = obj + short + long;
         
