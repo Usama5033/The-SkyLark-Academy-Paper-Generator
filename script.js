@@ -549,12 +549,12 @@ const app = {
         `;
 
         // Student Info Box
-        const showAnyStudentInfo = s.showStudentName !== false || s.showRollNo !== false || s.showSyllabus !== false || s.showObtainedMarks !== false || s.showInvigilatorSign !== false || s.showRemarks !== false;
+        const showAnyStudentInfo = s.showStudentName !== false || s.showParentsSignature !== false || s.showSyllabus !== false || s.showObtainedMarks !== false || s.showInvigilatorSign !== false || s.showRemarks !== false;
         
         if (showAnyStudentInfo) {
             html += `<div style="border: 2px solid #000; padding: 12px; margin-bottom: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.95em; align-items: end;">`;
             if(s.showStudentName !== false) html += `<div><strong>Student Name:</strong> <span style="display:inline-block; width: 65%; border-bottom: 1px solid #000; height: 1em;"></span></div>`;
-            if(s.showRollNo !== false) html += `<div><strong>Roll No:</strong> <span style="display:inline-block; width: 75%; border-bottom: 1px solid #000; height: 1em;"></span></div>`;
+            if(s.showParentsSignature !== false) html += `<div><strong>Roll No:</strong> <span style="display:inline-block; width: 75%; border-bottom: 1px solid #000; height: 1em;"></span></div>`;
             
             if(s.showSyllabus !== false) {
                 const syllabusContent = d.syllabus ? `<span style="font-style: italic; padding: 0 10px;">${d.syllabus}</span>` : '';
