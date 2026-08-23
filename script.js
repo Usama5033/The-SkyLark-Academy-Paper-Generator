@@ -31,7 +31,7 @@ const defaultState = {
     
     settings: {
         showStudentName: true,
-        showRollNo: true,
+        showParentsSignature: true,
         showSyllabus: true,
         showObtainedMarks: true,
         showInvigilatorSign: true,
@@ -51,6 +51,7 @@ const defaultState = {
 const app = {
     data: JSON.parse(JSON.stringify(defaultState)),
     zoomLevel: 1,
+    currentPaperId: null,
 
     init() {
         // Initialize theme from local storage
@@ -74,6 +75,7 @@ const app = {
         // Initial Renders
         this.syncFormFields();
         this.renderEditorLists();
+        this.renderSavedPapers();
         this.renderPreview();
         this.autoScalePreview();
         
@@ -347,7 +349,7 @@ const app = {
         const classNameEl = document.getElementById('className');
         if(classNameEl) classNameEl.value = this.data.class; // explicit map
 
-        const settingsInputs = ['showStudentName', 'showRollNo', 'showSyllabus', 'showObtainedMarks', 'showInvigilatorSign', 'showRemarks'];
+        const settingsInputs = ['showStudentName', 'showParentsSignature', 'showSyllabus', 'showObtainedMarks', 'showInvigilatorSign', 'showRemarks'];
         settingsInputs.forEach(key => {
             const el = document.getElementById(key);
             if(el) {
@@ -476,7 +478,7 @@ const app = {
         const s = d.settings;
         
         // Apply language and typography settings
-        container.className = `a4-paper paper-content transform-origin-top transition-transform duration-200 ${s.language === 'ur' ? 'rtl' : ''}`;
+        container.className = `a4-paper paper-content transform-origin-top transition-transform duration-200`;
         container.style.fontSize = s.fontSize;
         container.style.lineHeight = s.lineSpacing;
 
@@ -554,7 +556,7 @@ const app = {
         if (showAnyStudentInfo) {
             html += `<div style="border: 2px solid #000; padding: 12px; margin-bottom: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.95em; align-items: end;">`;
             if(s.showStudentName !== false) html += `<div><strong>Student Name:</strong> <span style="display:inline-block; width: 65%; border-bottom: 1px solid #000; height: 1em;"></span></div>`;
-            if(s.showParentsSignature !== false) html += `<div><strong>Roll No:</strong> <span style="display:inline-block; width: 75%; border-bottom: 1px solid #000; height: 1em;"></span></div>`;
+            if(s.showParentsSignature !== false) html += `<div><strong>Parents Signature:</strong> <span style="display:inline-block; width: 55%; border-bottom: 1px solid #000; height: 1em;"></span></div>`;
             
             if(s.showSyllabus !== false) {
                 const syllabusContent = d.syllabus ? `<span style="font-style: italic; padding: 0 10px;">${d.syllabus}</span>` : '';
@@ -719,6 +721,141 @@ const app = {
         this.autoScalePreview();
     },
 
+    // --- Custom Modal System ---
+    showConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('custom-modal');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = message;
+        const actions = document.getElementById('modal-actions');
+        actions.innerHTML = `
+            <button onclick="document.getElementById('custom-modal').classList.add('hidden')" class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors">Cancel</button>
+            <button id="modal-confirm-btn" class="px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-blue-700 rounded transition-colors">Confirm</button>
+        `;
+        document.getElementById('modal-confirm-btn').onclick = () => {
+            modal.classList.add('hidden');
+            if(onConfirm) onConfirm();
+        };
+        modal.classList.remove('hidden');
+    },
+
+    showAlert(title, message) {
+        const modal = document.getElementById('custom-modal');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = message;
+        const actions = document.getElementById('modal-actions');
+        actions.innerHTML = `
+            <button onclick="document.getElementById('custom-modal').classList.add('hidden')" class="px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-blue-700 rounded transition-colors">OK</button>
+        `;
+        modal.classList.remove('hidden');
+    },
+
+    // --- Save / Load Paper System ---
+    saveCurrentPaper() {
+        let papers = JSON.parse(localStorage.getItem('savedPapers') || '[]');
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('en-GB') + ' ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        
+        if (this.currentPaperId) {
+            // Update existing paper if we are already editing a loaded one
+            const index = papers.findIndex(p => p.id === this.currentPaperId);
+            if (index !== -1) {
+                papers[index].dateSaved = dateStr;
+                papers[index].title = this.data.paperTitle || 'Untitled Paper';
+                papers[index].class = this.data.class || 'No Class';
+                papers[index].data = JSON.parse(JSON.stringify(this.data));
+            } else {
+                this.createNewSavedPaper(papers, dateStr);
+            }
+        } else {
+            // Create entirely new save
+            this.createNewSavedPaper(papers, dateStr);
+        }
+        
+        localStorage.setItem('savedPapers', JSON.stringify(papers));
+        
+        // Visual feedback on the Save button
+        const saveBtn = document.getElementById('save-btn-text');
+        if (saveBtn) {
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '<i class="fa-solid fa-check"></i> Saved!';
+            setTimeout(() => { saveBtn.innerHTML = originalText; }, 2000);
+        }
+        
+        this.renderSavedPapers();
+    },
+
+    createNewSavedPaper(papers, dateStr) {
+        const newId = Date.now().toString();
+        this.currentPaperId = newId;
+        papers.unshift({
+            id: newId,
+            dateSaved: dateStr,
+            title: this.data.paperTitle || 'Untitled Paper',
+            class: this.data.class || 'No Class',
+            data: JSON.parse(JSON.stringify(this.data))
+        });
+    },
+
+    renderSavedPapers() {
+        const papers = JSON.parse(localStorage.getItem('savedPapers') || '[]');
+        const container = document.getElementById('saved-papers-list');
+        if(!container) return;
+        
+        if(papers.length === 0) {
+            container.innerHTML = '<div class="text-sm text-slate-500 italic text-center py-8 border-2 border-dashed border-slate-200 rounded-lg">No saved papers found. Create and save a paper to see it here.</div>';
+            return;
+        }
+        
+        container.innerHTML = papers.map(p => `
+            <div class="border border-slate-200 rounded-lg p-3 bg-slate-50 flex justify-between items-center hover:border-primary transition-colors group">
+                <div class="overflow-hidden pr-2">
+                    <div class="font-bold text-slate-800 text-sm truncate" title="${p.title}">${p.title}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">Class: ${p.class} | <i class="fa-regular fa-clock"></i> ${p.dateSaved}</div>
+                </div>
+                <div class="flex gap-2 flex-shrink-0">
+                    <button onclick="app.loadPaper('${p.id}')" class="text-xs bg-blue-100 text-primary hover:bg-blue-200 px-3 py-1.5 rounded font-medium transition-colors"><i class="fa-solid fa-download mr-1"></i>Load</button>
+                    <button onclick="app.deletePaper('${p.id}')" class="text-xs bg-red-50 text-red-500 hover:bg-red-100 px-2 py-1.5 rounded transition-colors" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    },
+
+    loadPaper(id) {
+        this.showConfirm('Load Paper', 'Load this paper? Any unsaved changes to your currently active paper will be lost.', () => {
+            const papers = JSON.parse(localStorage.getItem('savedPapers') || '[]');
+            const paper = papers.find(p => p.id === id);
+            if(paper) {
+                this.currentPaperId = paper.id;
+                this.data = JSON.parse(JSON.stringify(paper.data));
+                this.syncFormFields();
+                this.renderEditorLists();
+                this.renderPreview();
+                this.checkMarks();
+                this.switchTab('info');
+            }
+        });
+    },
+
+    deletePaper(id) {
+        // Changing Confirm button to Red strictly for deletions
+        const origHtml = document.getElementById('modal-actions').innerHTML;
+        
+        this.showConfirm('Delete Paper', 'Are you sure you want to delete this saved paper permanently?', () => {
+            let papers = JSON.parse(localStorage.getItem('savedPapers') || '[]');
+            papers = papers.filter(p => p.id !== id);
+            localStorage.setItem('savedPapers', JSON.stringify(papers));
+            if (this.currentPaperId === id) this.currentPaperId = null; // Unlink if deleted while open
+            this.renderSavedPapers();
+        });
+        
+        // Color override for Danger action
+        const confirmBtn = document.getElementById('modal-confirm-btn');
+        if(confirmBtn) {
+            confirmBtn.classList.remove('bg-primary', 'hover:bg-blue-700');
+            confirmBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+        }
+    },
+
     checkMarks() {
         const d = this.data;
         const obj = d.mcqs.length * (parseFloat(d.marksPerMcq) || 0);
@@ -738,10 +875,12 @@ const app = {
     },
 
     resetPaper() {
-        if(confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+        this.showConfirm('Clear Paper', 'Are you sure you want to clear all data and start fresh? This cannot be undone.', () => {
+            this.currentPaperId = null;
             this.data = JSON.parse(JSON.stringify(defaultState));
             this.init();
-        }
+            this.switchTab('info');
+        });
     },
     
     toggleDarkMode() {
