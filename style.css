@@ -61,7 +61,6 @@ html.dark .a4-paper .watermark-layer { color: inherit !important; }
 
 /* Paper content typography */
 .paper-content { color: #000; font-family: 'Times New Roman', Times, serif; line-height: 1.5; word-wrap: break-word; overflow-wrap: break-word; }
-.paper-content.rtl { direction: rtl; font-family: 'Noto Nastaliq Urdu', serif; text-align: right; }
 
 /* Loading Overlay */
 #loading-overlay { backdrop-filter: blur(4px); }
